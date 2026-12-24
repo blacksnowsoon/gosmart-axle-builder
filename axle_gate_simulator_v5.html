@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Go-Smart Gate — Dynamic Axle Builder (Rule Table v5)</title>
+  <style>
+    :root {
+      --navy: #0f2744;
+      --navy-mid: #1d4068;
+      --gold: #c99a2e;
+      --gold-bg: #fef7e6;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --muted: #475569;
+      --ok: #166534;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg); color: var(--navy); }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+      color: #fff; padding: 14px 22px; border-bottom: 4px solid var(--gold);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 19px; }
+    header small { color: #dbeafe; }
+    .wrap { max-width: 1380px; margin: 18px auto; padding: 0 14px 40px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--navy);
+      padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn.gold { background: var(--gold); color: var(--navy); border-color: var(--gold); font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--bg); padding-bottom: 10px; margin-bottom: 12px; }
+    .pill { background: var(--navy); color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill.gold { background: var(--gold); color: var(--navy); }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .dims { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; font-size: 13px; }
+    .dims select, .dims input { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+    .strip {
+      display: flex; align-items: flex-end; justify-content: center; gap: 6px;
+      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 14px 10px;
+      min-height: 112px; overflow-x: auto; margin-bottom: 12px;
+    }
+    .axle-box {
+      width: 82px; background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 7px 5px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .axle-box.up { border-style: dashed; border-color: var(--gold); background: var(--gold-bg); }
+    .wheel {
+      width: 42px; height: 42px; border-radius: 50%; border: 3px solid var(--navy);
+      background: radial-gradient(circle, #e2e8f0 0%, #e2e8f0 35%, #334155 40%, #334155 100%);
+      display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700;
+    }
+    .axle-box.up .wheel { transform: translateY(-7px); opacity: 0.5; }
+    .gap-btn {
+      margin-bottom: 34px; padding: 3px 6px; border-radius: 6px; border: 1px solid #94a3b8;
+      background: #e2e8f0; color: var(--navy); font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .outcome { background: #f1f5f9; border-radius: 10px; padding: 12px; }
+    .outcome-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .tons { font-size: 26px; font-weight: 800; }
+    .ok { color: var(--ok); font-weight: 700; font-size: 13px; }
+    .warn { color: var(--warn); font-weight: 700; font-size: 13px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .summary {
+      margin-top: 16px; background: var(--navy); color: #fff; border-radius: 12px;
+      padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .summary .val { color: var(--gold); font-size: 22px; font-weight: 800; }
+    table.rules { width: 100%; border-collapse: collapse; background: #fff; font-size: 12.5px; }
+    table.rules th, table.rules td { border: 1px solid var(--border); padding: 6px 8px; text-align: right; }
+    table.rules th { background: #e2e8f0; position: sticky; top: 0; }
+    .table-wrap { margin-top: 16px; max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+    pre.json-out {
+      margin-top: 14px; background: #0b192c; color: #93c5fd; padding: 12px;
+      border-radius: 10px; direction: ltr; text-align: left; font-size: 12px; max-height: 240px; overflow: auto;
+    }
+    .hidden-drawer { display: none; margin-top: 12px; }
+    .hidden-drawer.open { display: block; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>محاكي بوابة الشاحنات — Dynamic Axle Builder (Table v5)</h1>
+    <small>مصدر الحقيقة: جدول القواعد المترجم إلى JSON مع كشف التعارضات والربط بالحقول القديمة</small>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn" onclick="toggleDrawer('tableDrawer')">عرض جدول القواعد</button>
+    <button class="btn" onclick="toggleDrawer('jsonDrawer')">تحرير / استيراد JSON</button>
+    <button class="btn gold" onclick="saveGate()">حفظ (saveBtn)</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <span style="font-size:13px;font-weight:700;">سيناريوهات سريعة:</span>
+    <button class="btn" onclick="loadScenario('std')">قياسي (27T + 36T)</button>
+    <button class="btn" onclick="loadScenario('head33_collision')">تعارض رأس 33T (2 خيارات)</button>
+    <button class="btn" onclick="loadScenario('tail33_collision')">تعارض مقطورة 33T (3 خيارات)</button>
+    <button class="btn" onclick="loadScenario('tail32_small')">مقطورة 32T عجلات صغيرة (4×8T)</button>
+    <button class="btn" onclick="loadScenario('head40_iso')">رأس 40T محور معزول</button>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="HEAD_card"></section>
+    <section class="card" id="TAIL_card"></section>
+  </div>
+
+  <div class="summary">
+    <div style="display:flex;gap:24px;flex-wrap:wrap;">
+      <div><div style="font-size:12px;color:#cbd5e1;">الإجمالي</div><div class="val" id="totalTons">0 طن</div></div>
+      <div><div style="font-size:12px;color:#cbd5e1;">قاعدة الرأس</div><div id="headRuleOut" style="font-weight:700;">—</div></div>
+      <div><div style="font-size:12px;color:#cbd5e1;">قاعدة المقطورة</div><div id="tailRuleOut" style="font-weight:700;">—</div></div>
+    </div>
+    <div id="saveMsg" style="color:#fde68a;font-weight:700;font-size:13px;">جاهز</div>
+  </div>
+
+  <input type="hidden" id="truckMaxLoadRadioButtons" />
+  <input type="hidden" id="truckAxleRuleId" />
+  <input type="hidden" id="rearMaxLoadRadioButtons" />
+  <input type="hidden" id="rearAxleRuleId" />
+
+  <div class="hidden-drawer" id="tableDrawer">
+    <div class="card">
+      <div class="card-top"><strong>جدول القواعد المعتمد (axle_rules_table.csv)</strong><span class="pill" id="ruleCountPill">0</span></div>
+      <div class="table-wrap">
+        <table class="rules" id="rulesTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="hidden-drawer" id="jsonDrawer">
+    <div class="card">
+      <div class="card-top"><strong>JSON المترجم من الجدول (قابل للتعديل والتطبيق)</strong><button class="btn gold" onclick="applyJsonRules()">تطبيق JSON</button></div>
+      <textarea id="jsonEditor" style="width:100%;height:220px;direction:ltr;font-family:Consolas,monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid var(--border);"></textarea>
+    </div>
+  </div>
+
+  <pre class="json-out" id="payloadOut"></pre>
+</div>
+
+<script id="compiled-rules-data" type="application/json">{"source": "axleCases_5.txt", "version": "5.0.0", "rule_count": 28, "rules": [{"rule_id": "H_20_2X", "side": "HEAD", "tons": 20, "total_axles": 2, "front_axles": 1, "rear_axles": 1, "up_axles": 0, "wheel_class": "STD", "spacing_band": "NONE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+13", "label_ar": "2 محور: 1 أمامي (7T) + 1 خلفي (13T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_21_3X", "side": "HEAD", "tons": 21, "total_axles": 3, "front_axles": 2, "rear_axles": 1, "up_axles": 1, "wheel_class": "STD", "spacing_band": "NONE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+4+10", "label_ar": "3 محاور: 2 أمامي (أحدها مرفوع 7+4) + 1 خلفي (10T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_23_3X_UP", "side": "HEAD", "tons": 23, "total_axles": 3, "front_axles": 1, "rear_axles": 2, "up_axles": 1, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+10+6", "label_ar": "3 محاور: 1 أمامي (7T) + 2 خلفي (أحدها مرفوع 10+6)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_24_3X", "side": "HEAD", "tons": 24, "total_axles": 3, "front_axles": 2, "rear_axles": 1, "up_axles": 0, "wheel_class": "STD", "spacing_band": "NONE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+7+10", "label_ar": "3 محاور: 2 أمامي (7+7) + 1 خلفي (10T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_27_3X", "side": "HEAD", "tons": 27, "total_axles": 3, "front_axles": 1, "rear_axles": 2, "up_axles": 0, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 20, "weights_ar": "7+10+10", "label_ar": "3 محاور: 1 أمامي (7T) + 2 خلفي نازل (10+10)", "collision_rule_ids": ["H_27_4X_UP"], "requires_disambiguation": true}, {"rule_id": "H_27_4X_UP", "side": "HEAD", "tons": 27, "total_axles": 4, "front_axles": 2, "rear_axles": 2, "up_axles": 2, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+4+10+6", "label_ar": "4 محاور: أمامي مرفوع (7+4) + خلفي مرفوع (10+6)", "collision_rule_ids": ["H_27_3X"], "requires_disambiguation": true}, {"rule_id": "H_30_4X_UP", "side": "HEAD", "tons": 30, "total_axles": 4, "front_axles": 2, "rear_axles": 2, "up_axles": 1, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+7+10+6", "label_ar": "4 محاور: أمامي (7+7) + خلفي مرفوع (10+6)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_31_4X_FUP", "side": "HEAD", "tons": 31, "total_axles": 4, "front_axles": 2, "rear_axles": 2, "up_axles": 1, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+4+10+10", "label_ar": "4 محاور: أمامي مرفوع (7+4) + خلفي (10+10)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_33_4X_RUP", "side": "HEAD", "tons": 33, "total_axles": 4, "front_axles": 1, "rear_axles": 3, "up_axles": 1, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 20, "weights_ar": "7+10+10+6", "label_ar": "4 محاور: 1 أمامي (7T) + 3 خلفي (أحدها مرفوع 10+10+6)", "collision_rule_ids": ["H_33_3X_LARGE"], "requires_disambiguation": true}, {"rule_id": "H_33_3X_LARGE", "side": "HEAD", "tons": 33, "total_axles": 3, "front_axles": 1, "rear_axles": 2, "up_axles": 0, "wheel_class": "STD", "spacing_band": "LARGE", "isolated_allowed": true, "priority": 10, "weights_ar": "7+13+13", "label_ar": "3 محاور: 1 أمامي (7T) + 2 خلفي تباعد كبير (13+13)", "collision_rule_ids": ["H_33_4X_RUP"], "requires_disambiguation": true}, {"rule_id": "H_34_4X", "side": "HEAD", "tons": 34, "total_axles": 4, "front_axles": 2, "rear_axles": 2, "up_axles": 0, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+7+10+10", "label_ar": "4 محاور: أمامي (7+7) + خلفي (10+10)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_37_4X_CLOSE", "side": "HEAD", "tons": 37, "total_axles": 4, "front_axles": 1, "rear_axles": 3, "up_axles": 0, "wheel_class": "STD", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "7+10+10+10", "label_ar": "4 محاور: 1 أمامي (7T) + 3 خلفي متقارب (10+10+10)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "H_40_4X_ISO", "side": "HEAD", "tons": 40, "total_axles": 4, "front_axles": 1, "rear_axles": 3, "up_axles": 0, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": true, "priority": 10, "weights_ar": "7+10+10+13", "label_ar": "4 محاور: 1 أمامي (7T) + 3 خلفي متوسط مع محور معزول (10+10+13)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_13_1X", "side": "TAIL", "tons": 13, "total_axles": 1, "front_axles": 0, "rear_axles": 1, "up_axles": 0, "wheel_class": "STD", "spacing_band": "NONE", "isolated_allowed": false, "priority": 10, "weights_ar": "13", "label_ar": "محور خلفي مفرد (13T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_16_2X_UP", "side": "TAIL", "tons": 16, "total_axles": 2, "front_axles": 0, "rear_axles": 2, "up_axles": 1, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": false, "priority": 10, "weights_ar": "10+6", "label_ar": "2 خلفي تباعد متوسط مع رفع (10+6)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_20_2X_MED", "side": "TAIL", "tons": 20, "total_axles": 2, "front_axles": 0, "rear_axles": 2, "up_axles": 0, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": false, "priority": 10, "weights_ar": "10+10", "label_ar": "2 خلفي تباعد متوسط (10+10)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_24_3X_UP", "side": "TAIL", "tons": 24, "total_axles": 3, "front_axles": 0, "rear_axles": 3, "up_axles": 1, "wheel_class": "STD", "spacing_band": "SMALL", "isolated_allowed": false, "priority": 10, "weights_ar": "9+9+6", "label_ar": "3 خلفي تباعد صغير مع رفع (9+9+6)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_26_2X_SPLIT", "side": "TAIL", "tons": 26, "total_axles": 2, "front_axles": 1, "rear_axles": 1, "up_axles": 0, "wheel_class": "STD", "spacing_band": "LARGE", "isolated_allowed": true, "priority": 20, "weights_ar": "13+13", "label_ar": "2 محور: 1 أمامي + 1 خلفي (13+13)", "collision_rule_ids": ["T_26_3X_UP"], "requires_disambiguation": true}, {"rule_id": "T_26_3X_UP", "side": "TAIL", "tons": 26, "total_axles": 3, "front_axles": 0, "rear_axles": 3, "up_axles": 1, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": false, "priority": 10, "weights_ar": "10+10+6", "label_ar": "3 خلفي تباعد متوسط مع رفع (10+10+6)", "collision_rule_ids": ["T_26_2X_SPLIT"], "requires_disambiguation": true}, {"rule_id": "T_27_3X_SMALL", "side": "TAIL", "tons": 27, "total_axles": 3, "front_axles": 0, "rear_axles": 3, "up_axles": 0, "wheel_class": "STD", "spacing_band": "SMALL", "isolated_allowed": false, "priority": 10, "weights_ar": "9+9+9", "label_ar": "3 خلفي تباعد صغير (3×9T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_30_3X_MED", "side": "TAIL", "tons": 30, "total_axles": 3, "front_axles": 0, "rear_axles": 3, "up_axles": 0, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": false, "priority": 10, "weights_ar": "10+10+10", "label_ar": "3 خلفي تباعد متوسط (3×10T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_32_8X_SMALL", "side": "TAIL", "tons": 32, "total_axles": 4, "front_axles": 0, "rear_axles": 4, "up_axles": 0, "wheel_class": "SMALL", "spacing_band": "CLOSE", "isolated_allowed": false, "priority": 10, "weights_ar": "4×8", "label_ar": "8 عجلات صغيرة في الخلف (4×8T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_33_3X_F13", "side": "TAIL", "tons": 33, "total_axles": 3, "front_axles": 1, "rear_axles": 2, "up_axles": 0, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": false, "priority": 30, "weights_ar": "13+10+10", "label_ar": "3 محاور: 1 أمامي (13T) + 2 خلفي متوسط (10+10)", "collision_rule_ids": ["T_33_4X_UP", "T_33_3X_LARGE"], "requires_disambiguation": true}, {"rule_id": "T_33_4X_UP", "side": "TAIL", "tons": 33, "total_axles": 4, "front_axles": 0, "rear_axles": 4, "up_axles": 1, "wheel_class": "STD", "spacing_band": "SMALL", "isolated_allowed": false, "priority": 20, "weights_ar": "9+9+9+6", "label_ar": "4 خلفي تباعد صغير مع رفع (3×9+6)", "collision_rule_ids": ["T_33_3X_F13", "T_33_3X_LARGE"], "requires_disambiguation": true}, {"rule_id": "T_33_3X_LARGE", "side": "TAIL", "tons": 33, "total_axles": 3, "front_axles": 0, "rear_axles": 3, "up_axles": 0, "wheel_class": "STD", "spacing_band": "LARGE", "isolated_allowed": true, "priority": 10, "weights_ar": "11+11+11", "label_ar": "3 خلفي تباعد كبير (3×11T)", "collision_rule_ids": ["T_33_3X_F13", "T_33_4X_UP"], "requires_disambiguation": true}, {"rule_id": "T_36_4X_SMALL", "side": "TAIL", "tons": 36, "total_axles": 4, "front_axles": 0, "rear_axles": 4, "up_axles": 0, "wheel_class": "STD", "spacing_band": "SMALL", "isolated_allowed": false, "priority": 10, "weights_ar": "9+9+9+9", "label_ar": "4 خلفي تباعد صغير (4×9T)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_38_4X_ISO", "side": "TAIL", "tons": 38, "total_axles": 4, "front_axles": 0, "rear_axles": 4, "up_axles": 0, "wheel_class": "STD", "spacing_band": "SMALL", "isolated_allowed": true, "priority": 10, "weights_ar": "9+9+9+11", "label_ar": "4 خلفي: 3 تباعد صغير + 1 معزول (3×9+11)", "collision_rule_ids": [], "requires_disambiguation": false}, {"rule_id": "T_40_4X_MED", "side": "TAIL", "tons": 40, "total_axles": 4, "front_axles": 0, "rear_axles": 4, "up_axles": 0, "wheel_class": "STD", "spacing_band": "MEDIUM", "isolated_allowed": false, "priority": 10, "weights_ar": "10+10+10+10", "label_ar": "4 خلفي تباعد متوسط (4×10T)", "collision_rule_ids": [], "requires_disambiguation": false}]}</script>
+<script>
+const GAPS = ["NONE", "CLOSE", "SMALL", "MEDIUM", "LARGE"];
+const GAP_AR = { NONE: "نهاية", CLOSE: "متقارب", SMALL: "صغير", MEDIUM: "متوسط", LARGE: "كبير" };
+
+let RULE_BOOK = JSON.parse(document.getElementById("compiled-rules-data").textContent);
+
+function makeAxle(role, load, up=false, small=false, gap="CLOSE") {
+  return { role, load, up, small, gap };
+}
+
+const state = {
+  HEAD: {
+    selectedRuleId: null,
+    isolated: false,
+    axles: [makeAxle("front",7,false,false,"CLOSE"), makeAxle("rear",10,false,false,"CLOSE"), makeAxle("rear",10,false,false,"NONE")]
+  },
+  TAIL: {
+    selectedRuleId: null,
+    isolated: false,
+    axles: [makeAxle("rear",9,false,false,"SMALL"), makeAxle("rear",9,false,false,"SMALL"), makeAxle("rear",9,false,false,"SMALL"), makeAxle("rear",9,false,false,"NONE")]
+  }
+};
+
+function summarize(side) {
+  const s = state[side];
+  const front = s.axles.filter(a => a.role === "front").length;
+  const rear = s.axles.filter(a => a.role === "rear").length;
+  const up = s.axles.filter(a => a.up).length;
+  const small = s.axles.some(a => a.small);
+  const total = s.axles.reduce((acc, a) => acc + Number(a.load || 0), 0);
+  const gaps = s.axles.map(a => a.gap);
+  let spacing_band = "CLOSE";
+  if (gaps.includes("LARGE")) spacing_band = "LARGE";
+  else if (gaps.includes("MEDIUM")) spacing_band = "MEDIUM";
+  else if (gaps.includes("SMALL")) spacing_band = "SMALL";
+  return { total, total_axles: s.axles.length, front_axles: front, rear_axles: rear, up_axles: up, wheel_class: small ? "SMALL" : "STD", spacing_band, isolated: s.isolated };
+}
+
+function matchRules(side) {
+  const sum = summarize(side);
+  const sideRules = RULE_BOOK.rules.filter(r => r.side === side);
+  // First exact match on tons + counts + wheel_class
+  let exact = sideRules.filter(r =>
+    r.tons === sum.total &&
+    r.total_axles === sum.total_axles &&
+    r.front_axles === sum.front_axles &&
+    r.rear_axles === sum.rear_axles &&
+    r.wheel_class === sum.wheel_class
+  );
+  if (exact.length > 0) return exact;
+  // Fallback match on tons only (shows all collision candidates for disambiguation)
+  return sideRules.filter(r => r.tons === sum.total);
+}
+
+function applyRuleToState(side, rule) {
+  const axles = [];
+  const weights = rule.weights_ar.split("+").flatMap(part => {
+    const m = part.match(/^(\d+)[×*](\d+)$/);
+    if (m) return Array(Number(m[1])).fill(Number(m[2]));
+    return [Number(part)];
+  });
+  for (let i = 0; i < weights.length; i++) {
+    const w = weights[i];
+    const role = (side === "HEAD" && i < rule.front_axles) || (side === "TAIL" && rule.front_axles > 0 && i === 0) ? "front" : "rear";
+    const isUp = (rule.up_axles > 0 && w === 6) || (side === "HEAD" && rule.rule_id === "H_21_3X" && i === 1) || (side === "HEAD" && rule.rule_id === "H_31_4X_FUP" && i === 1);
+    const isSmall = rule.wheel_class === "SMALL";
+    const gap = i === weights.length - 1 ? "NONE" : (rule.spacing_band === "NONE" ? "CLOSE" : rule.spacing_band);
+    axles.push(makeAxle(role, w, isUp, isSmall, gap));
+  }
+  state[side].axles = axles;
+  state[side].isolated = Boolean(rule.isolated_allowed);
+  state[side].selectedRuleId = rule.rule_id;
+  renderAll();
+}
+
+function renderCard(side) {
+  const card = document.getElementById(side + "_card");
+  const s = state[side];
+  const sum = summarize(side);
+  const candidates = matchRules(side);
+  const activeRule = candidates.find(r => r.rule_id === s.selectedRuleId) || candidates[0] || null;
+  const sideRules = RULE_BOOK.rules.filter(r => r.side === side);
+
+  card.innerHTML = `
+    <div class="card-top">
+      <h2 style="margin:0;font-size:16px;">${side === "HEAD" ? "رأس الشاحنة (HEAD)" : "المقطورة (TAIL)"}</h2>
+      <span class="pill ${side === "TAIL" ? "gold" : ""}">${activeRule ? activeRule.rule_id : "UNMAPPED"}</span>
+    </div>
+    <div class="presets">
+      ${sideRules.slice(0, 6).map(r => `<button class="btn ${activeRule && activeRule.rule_id===r.rule_id?'active':''}" onclick="applyRuleToState('${side}', RULE_BOOK.rules.find(x=>x.rule_id==='${r.rule_id}'))">${r.tons}T · ${r.total_axles}x</button>`).join("")}
+    </div>
+    <div class="dims">
+      <button class="btn" onclick="addAxle('${side}','front')">+ أمامي</button>
+      <button class="btn" onclick="addAxle('${side}','rear')">+ خلفي</button>
+      <button class="btn" onclick="popAxle('${side}')">- حذف</button>
+      <label><input type="checkbox" ${s.isolated?"checked":""} onchange="toggleIso('${side}',this.checked)"> محور معزول (isolated)</label>
+      <select onchange="selectByTons('${side}', this.value)">
+        <option value="">اختيار سريع بالحمولة...</option>
+        ${[...new Set(sideRules.map(r=>r.tons))].map(t => `<option value="${t}" ${activeRule && activeRule.tons===t?'selected':''}>${t} طن</option>`).join("")}
+      </select>
+    </div>
+    <div class="strip">
+      ${s.axles.map((ax, i) => `
+        <div class="axle-box ${ax.up?'up':''}">
+          <div style="font-size:10.5px;font-weight:700;">${ax.role==="front"?"أمامي":"خلفي"} #${i+1}</div>
+          <div class="wheel">${ax.load}T</div>
+          <div style="display:flex;gap:3px;">
+            <button class="btn" style="padding:2px 5px;font-size:10px;" onclick="toggleUp('${side}',${i})">${ax.up?"إنزال":"رفع"}</button>
+            <button class="btn" style="padding:2px 5px;font-size:10px;" onclick="stepLoad('${side}',${i})">+T</button>
+          </div>
+        </div>
+        ${i < s.axles.length - 1 ? `<button class="gap-btn" onclick="cycleGap('${side}',${i})">${GAP_AR[ax.gap]}</button>` : ""}
+      `).join("")}
+    </div>
+    <div class="outcome">
+      <div class="outcome-head">
+        <div><span style="font-size:12px;color:#475569;">الحمولة:</span> <span class="tons">${sum.total} طن</span></div>
+        <div class="${candidates.length > 1 ? 'warn' : (activeRule ? 'ok' : 'warn')}">
+          ${candidates.length > 1 ? `تعارض (${candidates.length} قواعد بنفس الحمولة)` : (activeRule ? `مطابقة: ${activeRule.label_ar}` : 'غير مطابق لقاعدة في الجدول')}
+        </div>
+      </div>
+      <div class="chips">
+        ${candidates.map(r => `<button class="btn ${activeRule && activeRule.rule_id===r.rule_id?'active':''}" onclick="state['${side}'].selectedRuleId='${r.rule_id}';renderAll();">${r.rule_id}: ${r.label_ar}</button>`).join("")}
+      </div>
+    </div>
+  `;
+  return { sum, activeRule, candidates };
+}
+
+function addAxle(side, role) { state[side].axles.push(makeAxle(role, role==="front"?7:10, false, false, "CLOSE")); state[side].selectedRuleId=null; renderAll(); }
+function popAxle(side) { if (state[side].axles.length>1) { state[side].axles.pop(); state[side].selectedRuleId=null; renderAll(); } }
+function toggleUp(side, i) { const a=state[side].axles[i]; a.up=!a.up; a.load=a.up?6:(a.role==="front"?7:10); state[side].selectedRuleId=null; renderAll(); }
+function stepLoad(side, i) { const a=state[side].axles[i]; const seq=[6,7,8,9,10,11,13]; a.load=seq[(seq.indexOf(a.load)+1)%seq.length]; state[side].selectedRuleId=null; renderAll(); }
+function cycleGap(side, i) { const a=state[side].axles[i]; a.gap=GAPS[(GAPS.indexOf(a.gap)+1)%GAPS.length]; state[side].selectedRuleId=null; renderAll(); }
+function toggleIso(side, v) { state[side].isolated=v; state[side].selectedRuleId=null; renderAll(); }
+function selectByTons(side, tons) {
+  if (!tons) return;
+  const r = RULE_BOOK.rules.find(x => x.side===side && x.tons===Number(tons));
+  if (r) applyRuleToState(side, r);
+}
+
+function renderRulesTable() {
+  document.getElementById("ruleCountPill").textContent = RULE_BOOK.rules.length + " قاعدة";
+  const cols = ["rule_id","side","tons","total_axles","front_axles","rear_axles","up_axles","wheel_class","spacing_band","isolated_allowed","weights_ar","label_ar"];
+  document.getElementById("rulesTable").innerHTML =
+    "<thead><tr>" + cols.map(c=>`<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
+    RULE_BOOK.rules.map(r => "<tr>" + cols.map(c=>`<td>${r[c]}</td>`).join("") + "</tr>").join("") + "</tbody>";
+  document.getElementById("jsonEditor").value = JSON.stringify(RULE_BOOK, null, 2);
+}
+
+function toggleDrawer(id) { document.getElementById(id).classList.toggle("open"); }
+function applyJsonRules() {
+  try {
+    const parsed = JSON.parse(document.getElementById("jsonEditor").value);
+    if (!Array.isArray(parsed.rules)) throw new Error("rules must be array");
+    RULE_BOOK = parsed;
+    renderRulesTable();
+    renderAll();
+    document.getElementById("saveMsg").textContent = "تم تطبيق JSON المحدث (" + RULE_BOOK.rules.length + " قاعدة)";
+  } catch (e) {
+    document.getElementById("saveMsg").textContent = "خطأ في JSON: " + e.message;
+  }
+}
+
+function loadScenario(name) {
+  if (name === "std") {
+    applyRuleToState("HEAD", RULE_BOOK.rules.find(r=>r.rule_id==="H_27_3X"));
+    applyRuleToState("TAIL", RULE_BOOK.rules.find(r=>r.rule_id==="T_36_4X_SMALL"));
+  } else if (name === "head33_collision") {
+    state.HEAD.axles = [makeAxle("front",7),makeAxle("rear",10),makeAxle("rear",10),makeAxle("rear",6,true)];
+    state.HEAD.selectedRuleId = null; renderAll();
+  } else if (name === "tail33_collision") {
+    state.TAIL.axles = [makeAxle("rear",11,false,false,"LARGE"),makeAxle("rear",11,false,false,"LARGE"),makeAxle("rear",11,false,false,"NONE")];
+    state.TAIL.selectedRuleId = null; renderAll();
+  } else if (name === "tail32_small") {
+    applyRuleToState("TAIL", RULE_BOOK.rules.find(r=>r.rule_id==="T_32_8X_SMALL"));
+  } else if (name === "head40_iso") {
+    applyRuleToState("HEAD", RULE_BOOK.rules.find(r=>r.rule_id==="H_40_4X_ISO"));
+  }
+}
+
+function saveGate() {
+  const h = document.getElementById("truckAxleRuleId").value;
+  const t = document.getElementById("rearAxleRuleId").value;
+  document.getElementById("saveMsg").textContent = (h && t)
+    ? `تم الحفظ: HEAD=${h} (${document.getElementById("truckMaxLoadRadioButtons").value}T), TAIL=${t} (${document.getElementById("rearMaxLoadRadioButtons").value}T)`
+    : "تنبيه: توجد قاعدة غير مطابقة";
+}
+
+function renderAll() {
+  const h = renderCard("HEAD");
+  const t = renderCard("TAIL");
+  document.getElementById("totalTons").textContent = (h.sum.total + t.sum.total) + " طن";
+  document.getElementById("headRuleOut").textContent = h.activeRule ? h.activeRule.rule_id : "NONE";
+  document.getElementById("tailRuleOut").textContent = t.activeRule ? t.activeRule.rule_id : "NONE";
+  document.getElementById("truckMaxLoadRadioButtons").value = h.sum.total;
+  document.getElementById("truckAxleRuleId").value = h.activeRule ? h.activeRule.rule_id : "";
+  document.getElementById("rearMaxLoadRadioButtons").value = t.sum.total;
+  document.getElementById("rearAxleRuleId").value = t.activeRule ? t.activeRule.rule_id : "";
+  document.getElementById("payloadOut").textContent = JSON.stringify({
+    legacy_truckMaxLoadRadioButtons: h.sum.total,
+    truckAxleRuleId: h.activeRule ? h.activeRule.rule_id : null,
+    legacy_rearMaxLoadRadioButtons: t.sum.total,
+    rearAxleRuleId: t.activeRule ? t.activeRule.rule_id : null,
+    combinedTons: h.sum.total + t.sum.total,
+    headCollisions: h.candidates.map(x=>x.rule_id),
+    tailCollisions: t.candidates.map(x=>x.rule_id)
+  }, null, 2);
+}
+
+renderRulesTable();
+loadScenario("std");
+</script>
+</body>
+</html>
